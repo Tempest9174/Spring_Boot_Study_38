@@ -4,6 +4,7 @@ import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import raisetech.student.management2.data.StudentsCourse;
@@ -56,6 +57,15 @@ public interface StudentRepository {
    * @return 受講生IDに紐づく受講生コース情報
    */
   List<StudentsCourse> searchStudentCourse(String studentId);
+
+  /**
+   * 複数の受講生IDに紐づく受講生コース情報を検索します。
+   *
+   * @param studentIds 受講生IDのリスト
+   * @return 指定された受講生IDに紐づく受講生コース情報
+   */
+  List<StudentsCourse> searchStudentCoursesByStudentIds(
+      @Param("studentIds") List<String> studentIds);
 
   //@Select("SELECT * FROM students_courses where student_id = #{studentId}")
   //List<StudentsCourse> searchStudentCourses(String studentId);

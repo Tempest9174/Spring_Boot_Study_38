@@ -157,6 +157,15 @@ class StudentRepositoryTest {
   }
 
   @Test
+  void 正常系_複数の受講生IDのコースだけが返ること() {
+    List<StudentsCourse> courses =
+        repository.searchStudentCoursesByStudentIds(List.of("1", "2"));
+
+    assertEquals(3, courses.size());
+    assertTrue(courses.stream().allMatch(course -> Set.of("1", "2").contains(course.getStudentId())));
+  }
+
+  @Test
   void 正常系_受講生コースを登録でき自動採番されること() {
     StudentsCourse course = new StudentsCourse();
     course.setStudentId("2");

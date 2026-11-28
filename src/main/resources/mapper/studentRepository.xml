@@ -56,6 +56,16 @@
     SELECT * FROM students_courses where student_id = #{studentId}
   </select>
 
+  <!--複数の受講生IDに紐づく受講生コース情報を検索します-->
+  <select id="searchStudentCoursesByStudentIds"
+      resultType="raisetech.student.management2.data.StudentsCourse">
+    SELECT * FROM students_courses
+    WHERE student_id IN
+    <foreach collection="studentIds" item="studentId" open="(" separator="," close=")">
+      #{studentId}
+    </foreach>
+  </select>
+
 
   <!--新規受講生コース登録   -->
   <insert id="registerStudentCourse" parameterType="raisetech.student.management2.data.StudentsCourse" useGeneratedKeys="true" keyProperty="id">
