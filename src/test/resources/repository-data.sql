@@ -10,7 +10,8 @@ VALUES
   (7, '渡辺翔太', 'ワタナベショウタ', 'しょう', 'shota@example.com', '広島', 29, '男性', '転職活動中', FALSE),
   (8, '小林真由', 'コバヤシマユ', 'まゆ', 'mayu@example.com', '長野', 31, '女性', NULL, FALSE),
   (9, '加藤直樹', 'カトウナオキ', 'なお', 'naoki@example.com', '京都', 26, '男性', NULL, FALSE),
-  (10, '吉田愛', 'ヨシダアイ', 'あい', 'ai@example.com', '沖縄', 33, '女性', '週末受講希望', FALSE);
+  (10, '吉田愛', 'ヨシダアイ', 'あい', 'ai@example.com', '沖縄', 33, '女性', '週末受講希望', FALSE),
+  (11, '山本退会', 'ヤマモトタイカイ', 'たい', 'taikai@example.com', '東京', 40, 'その他', '退会済み', TRUE);
 
 INSERT INTO students_courses
   (id, student_id, course_name, course_start_at, course_end_at)
@@ -21,8 +22,9 @@ VALUES
   (4, 3, 'Docker', '2026-04-01', '2027-03-31'),
   (5, 4, 'React', '2026-05-01', '2027-04-30'),
   (6, 5, 'Python', '2026-06-01', '2027-05-31'),
-  (7, 6, 'SQL', '2026-07-01', '2027-06-30');
+  (7, 6, 'SQL', '2026-07-01', '2027-06-30'),
+  (8, 11, 'Java基礎', '2025-04-01', '2026-03-31');
 
-ALTER TABLE students ALTER COLUMN id RESTART WITH 11;
-ALTER TABLE students_courses ALTER COLUMN id RESTART WITH 8;
+ALTER TABLE students ALTER COLUMN id RESTART WITH 12;
+ALTER TABLE students_courses ALTER COLUMN id RESTART WITH 9;
 

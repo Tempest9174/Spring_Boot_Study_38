@@ -30,7 +30,7 @@ class StudentRepositoryTest {
   void 正常系_受講生の一覧を検索できること() {
     List<Student> students = repository.search();
 
-    assertEquals(10, students.size());
+    assertEquals(11, students.size());
     assertEquals(
         Set.of(
             "山田太郎",
@@ -42,7 +42,8 @@ class StudentRepositoryTest {
             "渡辺翔太",
             "小林真由",
             "加藤直樹",
-            "吉田愛"),
+            "吉田愛",
+            "山本退会"),
         students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
   }
 
@@ -88,7 +89,7 @@ class StudentRepositoryTest {
   void 正常系_受講生コースの一覧を検索できること() {
     List<StudentsCourse> courses = repository.searchStudentCourseList();
 
-    assertEquals(7, courses.size());
+    assertEquals(8, courses.size());
   }
 
   @Test
