@@ -8,6 +8,37 @@
 
   </select>
 
+  <!--受講生の条件検索-->
+  <select id="searchStudents" resultType="raisetech.student.management2.data.Student">
+    SELECT * FROM students
+    <where>
+      <if test="!includeDeleted">
+        isDeleted = FALSE
+      </if>
+      <if test="name != null">
+        AND name LIKE CONCAT('%', #{name}, '%') ESCAPE '\'
+      </if>
+      <if test="kanaName != null">
+        AND kana_name LIKE CONCAT('%', #{kanaName}, '%') ESCAPE '\'
+      </if>
+      <if test="area != null">
+        AND area = #{area}
+      </if>
+      <if test="ageFrom != null">
+        AND age &gt;= #{ageFrom}
+      </if>
+      <if test="ageTo != null">
+        AND age &lt;= #{ageTo}
+      </if>
+      <if test="email != null">
+        AND email = #{email}
+      </if>
+      <if test="sex != null">
+        AND sex = #{sex}
+      </if>
+    </where>
+  </select>
+
 
   <!--受講生の検索-->
   <select id="searchStudent" resultType="raisetech.student.management2.data.Student">

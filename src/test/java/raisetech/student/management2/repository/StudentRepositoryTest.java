@@ -18,6 +18,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.jdbc.Sql;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.data.StudentsCourse;
+import raisetech.student.management2.domain.StudentSearchCriteria;
 
 @MybatisTest
 @Sql(scripts = {"/repository-schema.sql", "/repository-data.sql"})
@@ -45,6 +46,61 @@ class StudentRepositoryTest {
             "吉田愛",
             "山本退会"),
         students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
+  }
+
+  @Test
+  void 正常系_条件1つで絞り込めること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setArea("大阪");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(1, students.size());
+    assertEquals("佐藤花子", students.get(0).getName());
+  }
+
+  @Test
+  void 正常系_複数条件を組み合わせて絞り込めること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setSex("女性");
+    criteria.setAgeFrom(25);
+    criteria.setAgeTo(30);
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(2, students.size());
+    assertEquals(
+        Set.of("佐藤花子", "高橋美咲"),
+        students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
+  }
+
+  @Test
+  void 正常系_条件なしで論理削除済み以外の全件が返ること() {
+    List<Student> students = repository.searchStudents(new StudentSearchCriteria());
+
+    assertEquals(10, students.size());
+    assertTrue(students.stream().noneMatch(Student::isDeleted));
+  }
+
+  @Test
+  void 正常系_includeDeletedがtrueのとき論理削除済みも返ること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setIncludeDeleted(true);
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(11, students.size());
+    assertTrue(students.stream().anyMatch(Student::isDeleted));
+  }
+
+  @Test
+  void 正常系_該当者がいないとき空のリストが返ること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setEmail("not-found@example.com");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertTrue(students.isEmpty());
   }
 
   @Test

@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.data.Student;
+import raisetech.student.management2.domain.StudentSearchCriteria;
 
 
 /**
@@ -24,6 +25,14 @@ public interface StudentRepository {
    * @return 受講生一覧(全件)
    */
   List<Student> search();
+
+  /**
+   * 指定された条件で受講生を検索します。
+   *
+   * @param criteria 受講生の検索条件
+   * @return 検索条件に一致する受講生一覧
+   */
+  List<Student> searchStudents(StudentSearchCriteria criteria);
 
   /**
    * 受講生の単一検索
