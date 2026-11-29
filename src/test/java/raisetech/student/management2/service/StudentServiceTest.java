@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,6 +22,8 @@ import raisetech.student.management2.controller.converter.StudentConverter;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.domain.StudentDetail;
+import raisetech.student.management2.domain.StudentSearchCriteria;
+import raisetech.student.management2.exception.BadRequestException;
 import raisetech.student.management2.exception.StudentNotFoundException;
 import raisetech.student.management2.repository.StudentRepository;
 
@@ -37,7 +40,56 @@ class StudentServiceTest {
 
   @BeforeEach
   void before(){
-    sut = new StudentService(repository, converter);
+    sut = new StudentService(repository, converter, new StudentSearchCriteriaNormalizer());
+  }
+
+  @Test
+  void 正常系_正規化された値でRepositoryが呼ばれること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setName("50%");
+    criteria.setKanaName("やまだ");
+    Student student = new Student();
+    student.setId("1");
+    List<Student> students = List.of(student);
+    List<StudentsCourse> courses = List.of();
+    List<StudentDetail> expected = List.of(new StudentDetail());
+    when(repository.searchStudents(any(StudentSearchCriteria.class))).thenReturn(students);
+    when(repository.searchStudentCoursesByStudentIds(List.of("1"))).thenReturn(courses);
+    when(converter.convertStudentDetails(students, courses)).thenReturn(expected);
+
+    List<StudentDetail> actual = sut.searchStudents(criteria);
+
+    ArgumentCaptor<StudentSearchCriteria> captor =
+        ArgumentCaptor.forClass(StudentSearchCriteria.class);
+    verify(repository).searchStudents(captor.capture());
+    assertEquals("50\\%", captor.getValue().getName());
+    assertEquals("ヤマダ", captor.getValue().getKanaName());
+    verify(repository).searchStudentCoursesByStudentIds(List.of("1"));
+    verify(converter).convertStudentDetails(students, courses);
+    assertEquals(expected, actual);
+  }
+
+  @Test
+  void 正常系_検索結果が0件のときコースを取得しないこと() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    when(repository.searchStudents(any(StudentSearchCriteria.class))).thenReturn(List.of());
+
+    List<StudentDetail> actual = sut.searchStudents(criteria);
+
+    assertTrue(actual.isEmpty());
+    verify(repository, never()).searchStudentCoursesByStudentIds(any());
+    verify(converter, never()).convertStudentDetails(any(), any());
+  }
+
+  @Test
+  void 異常系_ageFromがageToより大きいとき例外になること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setAgeFrom(30);
+    criteria.setAgeTo(20);
+
+    assertThrows(BadRequestException.class, () -> sut.searchStudents(criteria));
+
+    verify(repository, never()).searchStudents(any(StudentSearchCriteria.class));
   }
 
   @Test
