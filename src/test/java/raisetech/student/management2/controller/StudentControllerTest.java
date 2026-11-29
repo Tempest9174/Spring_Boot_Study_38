@@ -36,6 +36,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.domain.StudentDetail;
+import raisetech.student.management2.exception.BadRequestException;
 import raisetech.student.management2.service.StudentService;
 
 @WebMvcTest(StudentController.class)
@@ -60,6 +61,49 @@ class StudentControllerTest {
     // .andExpect(content().json("[{\"student\":null,\"studentsCourseList\":null}]"));
 
     verify(service, times(1)).searchStudentList();
+  }
+
+  @Test
+  void 正常系_条件を指定して200が返ること() throws Exception {
+    when(service.searchStudents(any())).thenReturn(List.of());
+
+    mockMvc.perform(get("/students")
+            .param("sex", "女性")
+            .param("ageFrom", "25")
+            .param("ageTo", "30"))
+        .andExpect(status().isOk())
+        .andExpect(content().json("[]"));
+
+    verify(service).searchStudents(any());
+  }
+
+  @Test
+  void 異常系_ageFromが数字でないとき400が返ること() throws Exception {
+    mockMvc.perform(get("/students").param("ageFrom", "abc"))
+        .andExpect(status().isBadRequest());
+
+    verify(service, never()).searchStudents(any());
+  }
+
+  @Test
+  void 異常系_sexが不正な値のとき400が返ること() throws Exception {
+    mockMvc.perform(get("/students").param("sex", "男"))
+        .andExpect(status().isBadRequest());
+
+    verify(service, never()).searchStudents(any());
+  }
+
+  @Test
+  void 異常系_ageFromがageToより大きいとき400が返ること() throws Exception {
+    when(service.searchStudents(any()))
+        .thenThrow(new BadRequestException("最小年齢は最大年齢以下を指定してください"));
+
+    mockMvc.perform(get("/students")
+            .param("ageFrom", "30")
+            .param("ageTo", "20"))
+        .andExpect(status().isBadRequest());
+
+    verify(service).searchStudents(any());
   }
 
 
