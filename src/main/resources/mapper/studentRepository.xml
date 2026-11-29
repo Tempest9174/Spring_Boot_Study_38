@@ -16,10 +16,10 @@
         isDeleted = FALSE
       </if>
       <if test="name != null">
-        AND name LIKE CONCAT('%', #{name}, '%') ESCAPE '\'
+        AND name LIKE CONCAT('%', #{name}, '%')
       </if>
       <if test="kanaName != null">
-        AND kana_name LIKE CONCAT('%', #{kanaName}, '%') ESCAPE '\'
+        AND kana_name LIKE CONCAT('%', #{kanaName}, '%')
       </if>
       <if test="area != null">
         AND area = #{area}

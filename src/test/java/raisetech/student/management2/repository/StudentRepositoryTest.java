@@ -60,6 +60,17 @@ class StudentRepositoryTest {
   }
 
   @Test
+  void 正常系_名前の部分一致で絞り込めること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setName("山田");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(1, students.size());
+    assertEquals("山田太郎", students.get(0).getName());
+  }
+
+  @Test
   void 正常系_複数条件を組み合わせて絞り込めること() {
     StudentSearchCriteria criteria = new StudentSearchCriteria();
     criteria.setSex("女性");
