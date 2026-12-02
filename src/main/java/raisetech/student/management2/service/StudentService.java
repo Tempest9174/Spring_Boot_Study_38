@@ -14,6 +14,8 @@ import raisetech.student.management2.controller.converter.StudentConverter;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.domain.StudentDetail;
+import raisetech.student.management2.domain.StudentSearchCriteria;
+import raisetech.student.management2.exception.BadRequestException;
 import raisetech.student.management2.exception.StudentNotFoundException;
 import raisetech.student.management2.repository.StudentRepository;
 
@@ -26,13 +28,15 @@ import raisetech.student.management2.repository.StudentRepository;
 
   private StudentRepository repository;
   private StudentConverter converter;
+  private StudentSearchCriteriaNormalizer criteriaNormalizer;
 
 
   @Autowired
-  public StudentService(StudentRepository repository, StudentConverter converter) {
+  public StudentService(StudentRepository repository, StudentConverter converter,
+      StudentSearchCriteriaNormalizer criteriaNormalizer) {
     this.converter = converter;
-
     this.repository = repository;
+    this.criteriaNormalizer = criteriaNormalizer;
   }
 
   /**
@@ -44,6 +48,29 @@ import raisetech.student.management2.repository.StudentRepository;
       List<Student> studentList = repository.search();
       List<StudentsCourse> studentCourseList = repository.searchStudentCourseList();
     return converter.convertStudentDetails(studentList, studentCourseList);
+  }
+
+  /**
+   * 指定された条件で受講生詳細を検索します。
+   *
+   * @param criteria 受講生の検索条件
+   * @return 検索条件に一致する受講生詳細一覧
+   */
+  public List<StudentDetail> searchStudents(StudentSearchCriteria criteria) {
+    criteriaNormalizer.normalize(criteria);
+    if (criteria.getAgeFrom() != null && criteria.getAgeTo() != null
+        && criteria.getAgeFrom() > criteria.getAgeTo()) {
+      throw new BadRequestException("最小年齢は最大年齢以下を指定してください");
+    }
+
+    List<Student> students = repository.searchStudents(criteria);
+    if (students.isEmpty()) {
+      return List.of();
+    }
+
+    List<String> studentIds = students.stream().map(Student::getId).toList();
+    List<StudentsCourse> courses = repository.searchStudentCoursesByStudentIds(studentIds);
+    return converter.convertStudentDetails(students, courses);
   }
   //   レッスン24：return repository.search().stream()
   //.filter(student -> student.getAge() > 30).collect(Collectors.toList());

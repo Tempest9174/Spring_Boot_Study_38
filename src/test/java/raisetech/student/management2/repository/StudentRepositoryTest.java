@@ -18,6 +18,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.jdbc.Sql;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.data.StudentsCourse;
+import raisetech.student.management2.domain.StudentSearchCriteria;
 
 @MybatisTest
 @Sql(scripts = {"/repository-schema.sql", "/repository-data.sql"})
@@ -30,7 +31,7 @@ class StudentRepositoryTest {
   void 正常系_受講生の一覧を検索できること() {
     List<Student> students = repository.search();
 
-    assertEquals(10, students.size());
+    assertEquals(11, students.size());
     assertEquals(
         Set.of(
             "山田太郎",
@@ -42,8 +43,75 @@ class StudentRepositoryTest {
             "渡辺翔太",
             "小林真由",
             "加藤直樹",
-            "吉田愛"),
+            "吉田愛",
+            "山本退会"),
         students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
+  }
+
+  @Test
+  void 正常系_条件1つで絞り込めること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setArea("大阪");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(1, students.size());
+    assertEquals("佐藤花子", students.get(0).getName());
+  }
+
+  @Test
+  void 正常系_名前の部分一致で絞り込めること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setName("山田");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(1, students.size());
+    assertEquals("山田太郎", students.get(0).getName());
+  }
+
+  @Test
+  void 正常系_複数条件を組み合わせて絞り込めること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setSex("女性");
+    criteria.setAgeFrom(25);
+    criteria.setAgeTo(30);
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(2, students.size());
+    assertEquals(
+        Set.of("佐藤花子", "高橋美咲"),
+        students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
+  }
+
+  @Test
+  void 正常系_条件なしで論理削除済み以外の全件が返ること() {
+    List<Student> students = repository.searchStudents(new StudentSearchCriteria());
+
+    assertEquals(10, students.size());
+    assertTrue(students.stream().noneMatch(Student::isDeleted));
+  }
+
+  @Test
+  void 正常系_includeDeletedがtrueのとき論理削除済みも返ること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setIncludeDeleted(true);
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(11, students.size());
+    assertTrue(students.stream().anyMatch(Student::isDeleted));
+  }
+
+  @Test
+  void 正常系_該当者がいないとき空のリストが返ること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setEmail("not-found@example.com");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertTrue(students.isEmpty());
   }
 
   @Test
@@ -88,7 +156,7 @@ class StudentRepositoryTest {
   void 正常系_受講生コースの一覧を検索できること() {
     List<StudentsCourse> courses = repository.searchStudentCourseList();
 
-    assertEquals(7, courses.size());
+    assertEquals(8, courses.size());
   }
 
   @Test
@@ -97,6 +165,15 @@ class StudentRepositoryTest {
 
     assertEquals(2, courses.size());
     assertTrue(courses.stream().allMatch(course -> "1".equals(course.getStudentId())));
+  }
+
+  @Test
+  void 正常系_複数の受講生IDのコースだけが返ること() {
+    List<StudentsCourse> courses =
+        repository.searchStudentCoursesByStudentIds(List.of("1", "2"));
+
+    assertEquals(3, courses.size());
+    assertTrue(courses.stream().allMatch(course -> Set.of("1", "2").contains(course.getStudentId())));
   }
 
   @Test

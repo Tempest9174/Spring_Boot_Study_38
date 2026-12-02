@@ -4,10 +4,12 @@ import java.util.List;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.data.Student;
+import raisetech.student.management2.domain.StudentSearchCriteria;
 
 
 /**
@@ -24,6 +26,14 @@ public interface StudentRepository {
    * @return 受講生一覧(全件)
    */
   List<Student> search();
+
+  /**
+   * 指定された条件で受講生を検索します。
+   *
+   * @param criteria 受講生の検索条件
+   * @return 検索条件に一致する受講生一覧
+   */
+  List<Student> searchStudents(StudentSearchCriteria criteria);
 
   /**
    * 受講生の単一検索
@@ -47,6 +57,15 @@ public interface StudentRepository {
    * @return 受講生IDに紐づく受講生コース情報
    */
   List<StudentsCourse> searchStudentCourse(String studentId);
+
+  /**
+   * 複数の受講生IDに紐づく受講生コース情報を検索します。
+   *
+   * @param studentIds 受講生IDのリスト
+   * @return 指定された受講生IDに紐づく受講生コース情報
+   */
+  List<StudentsCourse> searchStudentCoursesByStudentIds(
+      @Param("studentIds") List<String> studentIds);
 
   //@Select("SELECT * FROM students_courses where student_id = #{studentId}")
   //List<StudentsCourse> searchStudentCourses(String studentId);

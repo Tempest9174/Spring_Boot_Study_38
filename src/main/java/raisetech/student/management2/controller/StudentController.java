@@ -2,6 +2,7 @@
 package raisetech.student.management2.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -15,6 +16,7 @@ import org.springframework.validation.annotation.Validated;
 import raisetech.student.management2.exception.ErrorResponse;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -24,10 +26,12 @@ import org.springframework.web.bind.annotation.RestController;
 import raisetech.student.management2.data.MessageResponse;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.domain.StudentDetail;
+import raisetech.student.management2.domain.StudentSearchCriteria;
 import raisetech.student.management2.exception.BadRequestException;
 //import raisetech.student.management2.exception.InvalidStudentIdException;
 import raisetech.student.management2.exception.StudentNotFoundException;
 import raisetech.student.management2.service.StudentService;
+import org.springdoc.core.annotations.ParameterObject;
 
 /**
  * 受講生の検索や登録、更新等を行うREST APIとして実行す
@@ -70,6 +74,26 @@ public class StudentController {
 
     return service.searchStudentList();
 
+  }
+
+  /**
+   * 指定された条件で受講生詳細を検索します。
+   *
+   * @param criteria 受講生の検索条件
+   * @return 検索条件に一致する受講生詳細一覧
+   */
+  @Operation(summary = "受講生の条件検索", description = "指定された条件で受講生を検索します", responses = {
+      @ApiResponse(responseCode = "200", description = "検索の成功",
+          content = @Content(mediaType = "application/json",
+              array = @ArraySchema(schema = @Schema(implementation = StudentDetail.class)))),
+      @ApiResponse(responseCode = "400", description = "入力が不適切です",
+          content = @Content(mediaType = "application/json",
+              schema = @Schema(implementation = ErrorResponse.class)))
+  })
+  @GetMapping("/students")
+  public List<StudentDetail> searchStudents(
+      @ParameterObject @Valid @ModelAttribute StudentSearchCriteria criteria) {
+    return service.searchStudents(criteria);
   }
 
   /**

@@ -8,6 +8,37 @@
 
   </select>
 
+  <!--受講生の条件検索-->
+  <select id="searchStudents" resultType="raisetech.student.management2.data.Student">
+    SELECT * FROM students
+    <where>
+      <if test="!includeDeleted">
+        isDeleted = FALSE
+      </if>
+      <if test="name != null">
+        AND name LIKE CONCAT('%', #{name}, '%')
+      </if>
+      <if test="kanaName != null">
+        AND kana_name LIKE CONCAT('%', #{kanaName}, '%')
+      </if>
+      <if test="area != null">
+        AND area = #{area}
+      </if>
+      <if test="ageFrom != null">
+        AND age &gt;= #{ageFrom}
+      </if>
+      <if test="ageTo != null">
+        AND age &lt;= #{ageTo}
+      </if>
+      <if test="email != null">
+        AND email = #{email}
+      </if>
+      <if test="sex != null">
+        AND sex = #{sex}
+      </if>
+    </where>
+  </select>
+
 
   <!--受講生の検索-->
   <select id="searchStudent" resultType="raisetech.student.management2.data.Student">
@@ -23,6 +54,16 @@
   <!--受講生IDに紐づく受講生コース情報を検索します-->
   <select id="searchStudentCourse" resultType="raisetech.student.management2.data.StudentsCourse">
     SELECT * FROM students_courses where student_id = #{studentId}
+  </select>
+
+  <!--複数の受講生IDに紐づく受講生コース情報を検索します-->
+  <select id="searchStudentCoursesByStudentIds"
+      resultType="raisetech.student.management2.data.StudentsCourse">
+    SELECT * FROM students_courses
+    WHERE student_id IN
+    <foreach collection="studentIds" item="studentId" open="(" separator="," close=")">
+      #{studentId}
+    </foreach>
   </select>
 
 
