@@ -11,12 +11,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.messageresolver.IMessageResolver;
 import raisetech.student.management2.controller.converter.StudentConverter;
+import raisetech.student.management2.data.CourseStatus;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.domain.StudentDetail;
 import raisetech.student.management2.domain.StudentSearchCriteria;
 import raisetech.student.management2.exception.BadRequestException;
 import raisetech.student.management2.exception.StudentNotFoundException;
+import raisetech.student.management2.repository.CourseStatusRepository;
 import raisetech.student.management2.repository.StudentRepository;
 
   /**
@@ -27,15 +29,18 @@ import raisetech.student.management2.repository.StudentRepository;
   public class StudentService {
 
   private StudentRepository repository;
+  private CourseStatusRepository courseStatusRepository;
   private StudentConverter converter;
   private StudentSearchCriteriaNormalizer criteriaNormalizer;
 
 
   @Autowired
-  public StudentService(StudentRepository repository, StudentConverter converter,
+  public StudentService(StudentRepository repository, CourseStatusRepository courseStatusRepository,
+      StudentConverter converter,
       StudentSearchCriteriaNormalizer criteriaNormalizer) {
     this.converter = converter;
     this.repository = repository;
+    this.courseStatusRepository = courseStatusRepository;
     this.criteriaNormalizer = criteriaNormalizer;
   }
 
@@ -121,6 +126,7 @@ import raisetech.student.management2.repository.StudentRepository;
         initStudentCourse(studentsCourse, student);
         //TODO：講師はstudent.getId()にしている。付けるとエラー
         repository.registerStudentCourse(studentsCourse);
+        registerInitialCourseStatus(studentsCourse);
       });
       return studentDetail;
     }
@@ -187,6 +193,17 @@ import raisetech.student.management2.repository.StudentRepository;
     }
 
     repository.registerStudentCourse(studentsCourse);
+    registerInitialCourseStatus(studentsCourse);
+  }
+
+  /**
+   * 登録した受講生コースに仮申込を登録します。
+   *
+   * @param studentsCourse 登録済みの受講生コース
+   */
+  private void registerInitialCourseStatus(StudentsCourse studentsCourse) {
+    CourseStatus courseStatus = new CourseStatus(null, studentsCourse.getId(), "仮申込");
+    courseStatusRepository.registerCourseStatus(courseStatus);
   }
 
 
