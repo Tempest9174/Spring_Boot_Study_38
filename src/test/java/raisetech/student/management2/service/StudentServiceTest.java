@@ -6,6 +6,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
@@ -173,6 +174,28 @@ class StudentServiceTest {
   }
 
   @Test
+  void 受講生詳細の登録_リポジトリの処理が適切に呼び出せていること() {
+    // ★ダミーデータは中身不要★
+    StudentDetail detail = new StudentDetail(
+        new Student(),                // フィールド未設定OK
+        List.of(new StudentsCourse()) // 空インスタンスでOK
+    );
+
+    // 実行
+    StudentDetail result = sut.registerStudent(detail);
+
+    // 戻り値はそのまま返ってくることを確認
+    assertSame(detail, result);
+
+    // リポジトリ呼び出し検証
+    verify(repository, times(1)).registerStudent(detail.getStudent());
+    verify(repository, times(1)).registerStudentCourse(detail.getStudentsCourseList().get(0));
+
+    // それ以上の呼び出しはないこと
+    verifyNoMoreInteractions(repository);
+  }
+
+  @Test
   void 正常系_受講生登録時にコースごとに仮申込が登録されること() {
     // ★ダミーデータは中身不要★
     StudentDetail detail = new StudentDetail(
@@ -243,6 +266,19 @@ void 重複コース名ならIllegalArgumentExceptionが投げられること() 
   verify(repository, never()).registerStudentCourse(any());
 }
 
+
+  @Test
+  void 受講生コースの登録_リポジトリの処理が適切に呼び出せていること() {
+    // 事前準備
+    StudentsCourse studentsCourse = new StudentsCourse();
+    studentsCourse.setStudentId("1");
+
+    // 実行
+    sut.registerStudentCourse(studentsCourse);
+
+    // 検証
+    verify(repository, times(1)).registerStudentCourse(studentsCourse);
+  }
 
   @Test
   void 正常系_コース追加時に仮申込が登録されること() {
