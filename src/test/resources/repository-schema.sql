@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS course_status;
 DROP TABLE IF EXISTS students_courses;
 DROP TABLE IF EXISTS students;
 
@@ -22,5 +23,13 @@ CREATE TABLE students_courses (
   course_end_at DATE,
   CONSTRAINT fk_students_courses_student
     FOREIGN KEY (student_id) REFERENCES students(id)
+);
+
+CREATE TABLE course_status (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  student_course_id BIGINT NOT NULL UNIQUE,
+  status VARCHAR(10) NOT NULL,
+  CONSTRAINT fk_course_status_student_course
+    FOREIGN KEY (student_course_id) REFERENCES students_courses(id)
 );
 
