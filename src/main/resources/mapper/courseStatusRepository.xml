@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="raisetech.student.management2.repository.CourseStatusRepository">
+
+  <select id="search" resultType="raisetech.student.management2.data.CourseStatus">
+    SELECT * FROM course_status
+  </select>
+
+  <select id="searchByStudentCourseId"
+      resultType="raisetech.student.management2.data.CourseStatus">
+    SELECT * FROM course_status WHERE student_course_id = #{studentCourseId}
+  </select>
+
+  <insert id="registerCourseStatus"
+      parameterType="raisetech.student.management2.data.CourseStatus"
+      useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO course_status (student_course_id, status)
+    VALUES (#{studentCourseId}, #{status})
+  </insert>
+
+  <update id="updateCourseStatus"
+      parameterType="raisetech.student.management2.data.CourseStatus">
+    UPDATE course_status SET status = #{status} WHERE student_course_id = #{studentCourseId}
+  </update>
+
+</mapper>

@@ -11,8 +11,7 @@
 SET NAMES utf8mb4;
 
 SET FOREIGN_KEY_CHECKS = 0;
--- Phase 3（申込状況）の後は、次の行の先頭の -- を外す
--- TRUNCATE TABLE course_status;
+TRUNCATE TABLE course_status;
 TRUNCATE TABLE students_courses;
 TRUNCATE TABLE students;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -44,9 +43,22 @@ VALUES
   (7, 6, 'SQL',         '2026-07-01', '2027-06-30'),
   (8, 11, 'Java基礎',   '2025-04-01', '2026-03-31');
 
+INSERT INTO course_status
+  (id, student_course_id, status)
+VALUES
+  (1, 1, '仮申込'),
+  (2, 2, '仮申込'),
+  (3, 3, '仮申込'),
+  (4, 4, '仮申込'),
+  (5, 5, '仮申込'),
+  (6, 6, '仮申込'),
+  (7, 7, '仮申込'),
+  (8, 8, '仮申込');
+
 -- 次に採番されるIDを、入れたデータの続きにする
 ALTER TABLE students AUTO_INCREMENT = 12;
 ALTER TABLE students_courses AUTO_INCREMENT = 9;
+ALTER TABLE course_status AUTO_INCREMENT = 9;
 
 -- 確認用
 SELECT sex, COUNT(*) FROM students GROUP BY sex;

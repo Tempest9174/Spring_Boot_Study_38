@@ -2,6 +2,7 @@ package raisetech.student.management2.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -19,12 +20,14 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 import raisetech.student.management2.controller.converter.StudentConverter;
+import raisetech.student.management2.data.CourseStatus;
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.data.StudentsCourse;
 import raisetech.student.management2.domain.StudentDetail;
 import raisetech.student.management2.domain.StudentSearchCriteria;
 import raisetech.student.management2.exception.BadRequestException;
 import raisetech.student.management2.exception.StudentNotFoundException;
+import raisetech.student.management2.repository.CourseStatusRepository;
 import raisetech.student.management2.repository.StudentRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -35,12 +38,16 @@ class StudentServiceTest {
   private StudentRepository repository;
 
   @Mock
+  private CourseStatusRepository courseStatusRepository;
+
+  @Mock
   private StudentConverter converter;
   private StudentService sut;
 
   @BeforeEach
   void before(){
-    sut = new StudentService(repository, converter, new StudentSearchCriteriaNormalizer());
+    sut = new StudentService(repository, courseStatusRepository, converter,
+        new StudentSearchCriteriaNormalizer());
   }
 
   @Test
@@ -189,6 +196,40 @@ class StudentServiceTest {
   }
 
   @Test
+  void 正常系_受講生登録時にコースごとに仮申込が登録されること() {
+    // ★ダミーデータは中身不要★
+    StudentDetail detail = new StudentDetail(
+        new Student(),
+        List.of(new StudentsCourse(), new StudentsCourse())
+    );
+    int[] nextCourseId = {9};
+    doAnswer(invocation -> {
+      StudentsCourse course = invocation.getArgument(0);
+      course.setId(String.valueOf(nextCourseId[0]++));
+      return null;
+    }).when(repository).registerStudentCourse(any(StudentsCourse.class));
+
+    // 実行
+    StudentDetail result = sut.registerStudent(detail);
+
+    // 戻り値はそのまま返ってくることを確認
+    assertSame(detail, result);
+
+    // リポジトリ呼び出し検証
+    verify(repository, times(1)).registerStudent(detail.getStudent());
+    verify(repository, times(2)).registerStudentCourse(any(StudentsCourse.class));
+    assertTrue(detail.getStudentsCourseList().stream()
+        .allMatch(course -> course.getId() != null));
+    ArgumentCaptor<CourseStatus> captor = ArgumentCaptor.forClass(CourseStatus.class);
+    verify(courseStatusRepository, times(2)).registerCourseStatus(captor.capture());
+    assertEquals(List.of("9", "10"), captor.getAllValues().stream()
+        .map(CourseStatus::getStudentCourseId)
+        .toList());
+    assertTrue(captor.getAllValues().stream()
+        .allMatch(courseStatus -> "仮申込".equals(courseStatus.getStatus())));
+  }
+
+  @Test
   void 受講生詳細の登録_学生がnullの場合はIllegalArgumentExceptionが発生すること() {
     // 事前準備
     StudentDetail studentDetail = new StudentDetail();
@@ -237,6 +278,31 @@ void 重複コース名ならIllegalArgumentExceptionが投げられること() 
 
     // 検証
     verify(repository, times(1)).registerStudentCourse(studentsCourse);
+  }
+
+  @Test
+  void 正常系_コース追加時に仮申込が登録されること() {
+    // 事前準備
+    StudentsCourse studentsCourse = new StudentsCourse();
+    studentsCourse.setStudentId("1");
+    studentsCourse.setCourseName("Java基礎");
+    when(repository.searchStudentCourse("1")).thenReturn(List.of());
+    doAnswer(invocation -> {
+      StudentsCourse course = invocation.getArgument(0);
+      course.setId("9");
+      return null;
+    }).when(repository).registerStudentCourse(studentsCourse);
+
+    // 実行
+    sut.registerStudentCourse(studentsCourse);
+
+    // 検証
+    verify(repository, times(1)).registerStudentCourse(studentsCourse);
+    assertNotNull(studentsCourse.getId());
+    ArgumentCaptor<CourseStatus> captor = ArgumentCaptor.forClass(CourseStatus.class);
+    verify(courseStatusRepository).registerCourseStatus(captor.capture());
+    assertEquals("9", captor.getValue().getStudentCourseId());
+    assertEquals("仮申込", captor.getValue().getStatus());
   }
 
 //  @Test
