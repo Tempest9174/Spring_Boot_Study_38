@@ -115,6 +115,33 @@ class StudentRepositoryTest {
   }
 
   @Test
+  void 正常系_指定した申込状況のコースを持つ受講生だけが返ること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setCourseStatus("仮申込");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(6, students.size());
+    assertEquals(
+        Set.of("山田太郎", "佐藤花子", "鈴木健", "高橋美咲", "田中大輔", "伊藤桜"),
+        students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
+  }
+
+  @Test
+  void 正常系_申込状況を他の条件と組み合わせられること() {
+    StudentSearchCriteria criteria = new StudentSearchCriteria();
+    criteria.setCourseStatus("仮申込");
+    criteria.setSex("女性");
+
+    List<Student> students = repository.searchStudents(criteria);
+
+    assertEquals(3, students.size());
+    assertEquals(
+        Set.of("佐藤花子", "高橋美咲", "伊藤桜"),
+        students.stream().map(Student::getName).collect(java.util.stream.Collectors.toSet()));
+  }
+
+  @Test
   void 正常系_IDを指定して受講生を検索できること() {
     Student student = repository.searchStudent("1");
 

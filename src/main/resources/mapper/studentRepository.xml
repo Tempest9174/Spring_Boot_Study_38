@@ -36,6 +36,15 @@
       <if test="sex != null">
         AND sex = #{sex}
       </if>
+      <if test="courseStatus != null and courseStatus != ''">
+        AND EXISTS (
+          SELECT 1
+          FROM students_courses sc
+          INNER JOIN course_status cs ON cs.student_course_id = sc.id
+          WHERE sc.student_id = students.id
+            AND cs.status = #{courseStatus}
+        )
+      </if>
     </where>
   </select>
 
