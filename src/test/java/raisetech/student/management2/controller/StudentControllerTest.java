@@ -94,6 +94,14 @@ class StudentControllerTest {
   }
 
   @Test
+  void 異常系_courseStatusが不正な値のとき400が返ること() throws Exception {
+    mockMvc.perform(get("/students").param("courseStatus", "申込済"))
+        .andExpect(status().isBadRequest());
+
+    verify(service, never()).searchStudents(any());
+  }
+
+  @Test
   void 異常系_ageFromがageToより大きいとき400が返ること() throws Exception {
     when(service.searchStudents(any()))
         .thenThrow(new BadRequestException("最小年齢は最大年齢以下を指定してください"));

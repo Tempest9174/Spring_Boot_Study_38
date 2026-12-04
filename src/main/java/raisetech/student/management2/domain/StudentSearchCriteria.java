@@ -38,6 +38,12 @@ public class StudentSearchCriteria {
   @Pattern(regexp = "^(?:男性|女性|その他)?$", message = "性別は男性、女性、その他のいずれかを入力してください")
   private String sex;
 
+  @Schema(description = "申込状況（完全一致）", example = "仮申込",
+      allowableValues = {"仮申込", "本申込", "受講中", "受講終了"})
+  @Pattern(regexp = "^(?:仮申込|本申込|受講中|受講終了)?$",
+      message = "申込状況は仮申込、本申込、受講中、受講終了のいずれかを入力してください")
+  private String courseStatus;
+
   @Schema(description = "論理削除済みの受講生を含めるか", example = "false")
   private boolean includeDeleted;
 }
