@@ -10,7 +10,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import raisetech.student.management2.exception.ErrorResponse;
@@ -198,10 +197,8 @@ public class StudentController {
    * @return エラーメッセージ
    */
   @GetMapping({"/student","/student/"})
-  public ResponseEntity<String> getStudentWithoutId() {
-    return ResponseEntity
-        .status(HttpStatus.BAD_REQUEST)
-        .body("このAPIは現在利用できません。古いURLとなっています。");
+  public void getStudentWithoutId() {
+    throw new BadRequestException("このAPIは現在利用できません。古いURLとなっています。");
   }
 
 

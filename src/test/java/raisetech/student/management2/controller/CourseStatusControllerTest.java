@@ -95,6 +95,26 @@ class CourseStatusControllerTest {
   }
 
   @Test
+  void 異常系_存在しない申込状況のとき404がエラー形式で返ること() throws Exception {
+    when(service.searchCourseStatus("999"))
+        .thenThrow(new CourseStatusNotFoundException("申込状況が見つかりません"));
+
+    mockMvc.perform(get("/studentsCourses/999/status"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.message").value("申込状況が見つかりません"));
+  }
+
+  @Test
+  void 異常系_更新の申込状況が不正なときエラー項目にstatusが返ること() throws Exception {
+    mockMvc.perform(put("/studentsCourses/1/status")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"status\":\"申込取消\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("status"));
+  }
+
+  @Test
   void 異常系_受講生コースIDが数字でないとき400が返ること() throws Exception {
     mockMvc.perform(get("/studentsCourses/abc/status"))
         .andExpect(status().isBadRequest());
