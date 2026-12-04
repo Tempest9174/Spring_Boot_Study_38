@@ -13,11 +13,8 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 @RestControllerAdvice
@@ -74,21 +71,27 @@ public class GlobalExceptionHandler {
     return response(HttpStatus.NOT_FOUND, ex.getMessage(), List.of());
   }
 
-  @ExceptionHandler({NoResourceFoundException.class, HttpRequestMethodNotSupportedException.class,
-      ResponseStatusException.class})
-  public ResponseEntity<ErrorResponse> handleSpringErrorResponse(Exception ex) {
-    org.springframework.web.ErrorResponse springError = (org.springframework.web.ErrorResponse) ex;
-    HttpStatus status = HttpStatus.valueOf(springError.getStatusCode().value());
-    String message = switch (status) {
-      case NOT_FOUND -> "指定されたURLは存在しません";
-      case METHOD_NOT_ALLOWED -> "このURLでは、このHTTPメソッドは使えません";
-      default -> "リクエストを処理できませんでした";
-    };
-    return response(status, message, List.of());
-  }
-
   @ExceptionHandler(Exception.class)
   public ResponseEntity<ErrorResponse> handleUnexpectedException(Exception ex) {
+    if (ex instanceof org.springframework.web.ErrorResponse springError) {
+      int statusValue = springError.getStatusCode().value();
+      HttpStatus status = HttpStatus.resolve(statusValue);
+      String error = status == null ? springError.getStatusCode().toString()
+          : status.getReasonPhrase();
+      String message = statusValue == HttpStatus.NOT_FOUND.value()
+          ? "指定されたURLは存在しません"
+          : statusValue == HttpStatus.METHOD_NOT_ALLOWED.value()
+              ? "このURLでは、このHTTPメソッドは使えません"
+              : "リクエストを処理できませんでした";
+      if (statusValue >= 500) {
+        logger.error("標準例外が発生しました", ex);
+      }
+      if (status == null) {
+        return ResponseEntity.status(springError.getStatusCode()).body(
+            new ErrorResponse(statusValue, error, message, List.of()));
+      }
+      return response(status, message, List.of());
+    }
     logger.error("予期しないエラーが発生しました", ex);
     return response(HttpStatus.INTERNAL_SERVER_ERROR, "サーバーでエラーが発生しました", List.of());
   }

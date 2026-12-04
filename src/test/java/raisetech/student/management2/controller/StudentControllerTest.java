@@ -137,6 +137,14 @@ class StudentControllerTest {
   }
 
   @Test
+  void 異常系_Content_Typeが不正なとき415が返ること() throws Exception {
+    mockMvc.perform(MockMvcRequestBuilders.post("/registerStudent")
+            .contentType(MediaType.TEXT_PLAIN).content("登録内容"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.status").value(415));
+  }
+
+  @Test
   void 異常系_予期しない例外のとき500と固定のメッセージが返ること() throws Exception {
     when(service.searchStudent("99")).thenThrow(new RuntimeException("DB接続に失敗"));
 
