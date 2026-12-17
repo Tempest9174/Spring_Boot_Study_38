@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import raisetech.student.management2.data.Student;
 import raisetech.student.management2.domain.StudentDetail;
 import raisetech.student.management2.exception.BadRequestException;
+import raisetech.student.management2.exception.StudentNotFoundException;
 import raisetech.student.management2.service.StudentService;
 
 @WebMvcTest(StudentController.class)
@@ -83,6 +84,82 @@ class StudentControllerTest {
         .andExpect(status().isBadRequest());
 
     verify(service, never()).searchStudents(any());
+  }
+
+  @Test
+  void 異常系_検索条件の入力チェックで400とエラー項目が返ること() throws Exception {
+    mockMvc.perform(get("/students").param("courseStatus", "申込取消"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.status").value(400))
+        .andExpect(jsonPath("$.error").value("Bad Request"))
+        .andExpect(jsonPath("$.message").value("入力内容に誤りがあります"))
+        .andExpect(jsonPath("$.errors[0].field").value("courseStatus"));
+  }
+
+  @Test
+  void 異常系_ageFromが数字でないとき形式エラーの項目が返ること() throws Exception {
+    mockMvc.perform(get("/students").param("ageFrom", "abc"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("ageFrom"))
+        .andExpect(jsonPath("$.errors[0].message").value("ageFromの形式が正しくありません"));
+  }
+
+  @Test
+  void 異常系_年齢の範囲が逆のとき400とメッセージが返り項目エラーは空であること()
+      throws Exception {
+    when(service.searchStudents(any()))
+        .thenThrow(new BadRequestException("最小年齢は最大年齢以下を指定してください"));
+
+    mockMvc.perform(get("/students").param("ageFrom", "30").param("ageTo", "20"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("最小年齢は最大年齢以下を指定してください"))
+        .andExpect(jsonPath("$.errors").isArray())
+        .andExpect(jsonPath("$.errors").isEmpty());
+  }
+
+  @Test
+  void 異常系_存在しない受講生のとき404がエラー形式で返ること() throws Exception {
+    when(service.searchStudent("99"))
+        .thenThrow(new StudentNotFoundException("受講生が見つかりません"));
+
+    mockMvc.perform(get("/student/99"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404))
+        .andExpect(jsonPath("$.error").value("Not Found"));
+  }
+
+  @Test
+  void 異常系_リクエストボディのJSONが壊れているとき400が返ること() throws Exception {
+    mockMvc.perform(MockMvcRequestBuilders.post("/registerStudent")
+            .contentType(MediaType.APPLICATION_JSON).content("{"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("リクエストボディの形式が正しくありません"));
+  }
+
+  @Test
+  void 異常系_Content_Typeが不正なとき415が返ること() throws Exception {
+    mockMvc.perform(MockMvcRequestBuilders.post("/registerStudent")
+            .contentType(MediaType.TEXT_PLAIN).content("登録内容"))
+        .andExpect(status().isUnsupportedMediaType())
+        .andExpect(jsonPath("$.status").value(415));
+  }
+
+  @Test
+  void 異常系_予期しない例外のとき500と固定のメッセージが返ること() throws Exception {
+    when(service.searchStudent("99")).thenThrow(new RuntimeException("DB接続に失敗"));
+
+    mockMvc.perform(get("/student/99"))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.status").value(500))
+        .andExpect(jsonPath("$.message").value("サーバーでエラーが発生しました"))
+        .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("DB接続に失敗"))));
+  }
+
+  @Test
+  void 異常系_存在しないURLのとき404が返ること() throws Exception {
+    mockMvc.perform(get("/no-such-url"))
+        .andExpect(status().isNotFound())
+        .andExpect(jsonPath("$.status").value(404));
   }
 
   @Test
@@ -213,14 +290,14 @@ class StudentControllerTest {
   void 旧API_student_にアクセスすると空として400とメッセージが返る() throws Exception {
     mockMvc.perform(get("/student"))
         .andExpect(status().isBadRequest())
-        .andExpect(content().string("このAPIは現在利用できません。古いURLとなっています。"));
+        .andExpect(jsonPath("$.message").value("このAPIは現在利用できません。古いURLとなっています。"));
   }
 
   @Test
   void 旧API_student_スラッシュ付きも同様に400メッセージが返る() throws Exception {
     mockMvc.perform(get("/student/"))
         .andExpect(status().isBadRequest())
-        .andExpect(content().string("このAPIは現在利用できません。古いURLとなっています。"));
+        .andExpect(jsonPath("$.message").value("このAPIは現在利用できません。古いURLとなっています。"));
   }
 
 
