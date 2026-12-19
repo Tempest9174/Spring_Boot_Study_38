@@ -2,7 +2,7 @@ name: Java CI/CD with Gradle
 
 on:
   push:
-    branches: [ "main" ]   # feature/cdは確認用。後で消す
+    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
 
@@ -52,6 +52,10 @@ jobs:
           echo "$PRIVATE_KEY" > private_key && chmod 600 private_key
           scp -o StrictHostKeyChecking=no -i private_key build/libs/*.jar $EC2_USER@$EC2_HOST:$DEST_PATH
 
+      - name: Remove private key
+        if: always()
+        run: rm -f private key
+        
       - name: SSH Application Deploy
         uses: appleboy/ssh-action@v1
         with:
