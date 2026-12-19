@@ -2,7 +2,7 @@ name: Java CI/CD with Gradle
 
 on:
   push:
-    branches: [ "main", "feature/cd" ]   # feature/cdは確認用。後で消す
+    branches: [ "main" ]   # feature/cdは確認用。後で消す
   pull_request:
     branches: [ "main" ]
 
